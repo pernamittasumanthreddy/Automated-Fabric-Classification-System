@@ -1,0 +1,83 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block title %}{{ category.name }} — Fabric Library{% endblock %}
+{% block breadcrumb %}
+  <li class="breadcrumb-item"><a href="{% url 'fabric_library:list' %}" class="text-decoration-none text-muted">05. Fabric Library</a></li>
+  <li class="breadcrumb-item active">{{ category.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="tv-panel p-3">
+      {% if category.reference_image_upload %}
+        <img src="{% url 'protected_media' category.reference_image_upload.name %}" alt="{{ category.name }}" class="img-fluid w-100" style="max-height:420px;object-fit:cover;">
+      {% elif category.reference_image_static %}
+        <img src="{% static category.reference_image_static %}" alt="{{ category.name }}" class="img-fluid w-100" style="max-height:420px;object-fit:cover;">
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="tv-panel p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="tv-kicker">Material Monograph</div>
+        {% if category.is_supported_by_model %}
+          <span class="badge-tv-supported">SUPPORTED BY ACTIVE CNN</span>
+        {% else %}
+          <span class="badge-tv-pending">CATALOG REFERENCE (PENDING TRAINING DATA)</span>
+        {% endif %}
+      </div>
+      <h1 class="display-5 mb-2">{{ category.name }}</h1>
+      <div class="font-mono small text-muted mb-3">{{ category.weave_type }} &middot; {{ category.fiber_origin }}</div>
+      <p class="text-secondary">{{ category.description }}</p>
+
+      <div class="row g-3 mt-2">
+        <div class="col-md-6">
+          <div class="tv-panel-beige p-3 h-100">
+            <h2 class="h5 mb-2">Visual &amp; Tactile Characteristics</h2>
+            <ul class="small ps-3 mb-0">
+              {% for ch in category.characteristic_list %}
+                <li class="mb-1">{{ ch }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="tv-panel-beige p-3 h-100">
+            <h2 class="h5 mb-2">Common Garment Uses</h2>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for use in category.garment_use_list %}
+                <span class="badge bg-white text-dark border rounded-1">{{ use }}</span>
+              {% endfor %}
+            </div>
+            <h3 class="h6 mb-1">Typical Applications</h3>
+            <p class="small text-secondary mb-0">{{ category.typical_applications }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-2"><i class="bi bi-plus-circle text-success me-2"></i>Advantages</h2>
+      <p class="small text-secondary mb-0">{{ category.advantages }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-2"><i class="bi bi-dash-circle text-danger me-2"></i>Limitations</h2>
+      <p class="small text-secondary mb-0">{{ category.limitations }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-2"><i class="bi bi-droplet me-2" style="color:var(--tv-forest);"></i>Care Instructions</h2>
+      <p class="small text-secondary mb-0">{{ category.care_instructions }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
