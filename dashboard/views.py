@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count
 from django.db.models.functions import TruncDate, TruncMonth
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -113,4 +114,23 @@ def overview_view(request):
             "is_admin_scope": is_admin_user(request.user),
             "nav_section": "overview",
         },
+    )
+
+
+@login_required
+def overview_summary_api(request):
+    """JSON endpoint returning live database classification summary metrics."""
+    qs = ClassificationResult.objects.all()
+    if not is_admin_user(request.user):
+        qs = qs.filter(user=request.user)
+
+    avg_conf = qs.aggregate(avg_c=Avg("confidence_score"))["avg_c"]
+    dist = list(qs.values("predicted_label").annotate(count=Count("id")).order_by("-count"))
+    return JsonResponse(
+        {
+            "total_classified": qs.count(),
+            "supported_categories": FabricCategory.objects.filter(is_supported_by_model=True).count(),
+            "average_confidence_percent": round(avg_conf * 100.0, 2) if avg_conf is not None else 0.0,
+            "distribution": dist,
+        }
     )
