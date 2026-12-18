@@ -1,0 +1,71 @@
+{% extends "base_public.html" %}
+
+{% block title %}Create Account — TexVision{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="tv-panel p-4 p-md-5">
+        <div class="tv-kicker mb-2">Analyst Onboarding</div>
+        <h1 class="display-6 mb-2">Create your TexVision account</h1>
+        <p class="small text-secondary mb-4">Register to classify textile swatches and store private inspection records.</p>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">First Name</label>
+              {{ form.first_name }}
+              {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Last Name</label>
+              {{ form.last_name }}
+              {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Username</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Work Email</label>
+              {{ form.email }}
+              {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Organization</label>
+              {{ form.organization }}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Job Title</label>
+              {{ form.job_title }}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Password</label>
+              {{ form.password1 }}
+              {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Confirm Password</label>
+              {{ form.password2 }}
+              {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-tv-primary w-100 mt-4 mb-3">Create Account</button>
+        </form>
+
+        <div class="text-center small text-secondary">
+          Already registered? <a href="{% url 'accounts:login' %}" class="fw-semibold" style="color:var(--tv-forest);">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
