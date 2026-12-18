@@ -1,0 +1,118 @@
+{% extends "base_app.html" %}
+
+{% block title %}06. Classification History — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">06. Classification History</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">06 / Inspection Archive</div>
+    <h1 class="display-6 mb-0">Classification History ({{ total_records }})</h1>
+  </div>
+  <a href="{% url 'classification:classify' %}" class="btn btn-tv-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i> New Classification
+  </a>
+</div>
+
+<form method="get" class="tv-panel-beige p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label font-mono small mb-1">SEARCH FILENAME / FABRIC</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="e.g. swatch_04.jpg">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label font-mono small mb-1">CATEGORY</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.name }}" {% if category_filter|lower == cat.name|lower %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label font-mono small mb-1">FROM</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label font-mono small mb-1">TO</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-tv-primary btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'classification:history' %}" class="btn btn-tv-outline btn-sm">Clear</a>
+    </div>
+  </div>
+</form>
+
+<div class="tv-panel p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-texvision mb-0">
+      <thead>
+        <tr>
+          <th>Swatch</th>
+          <th>Filename</th>
+          <th>Predicted Class</th>
+          <th>Confidence</th>
+          <th>Model</th>
+          <th>Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+          <tr>
+            <td style="width:60px;">
+              <img src="{% url 'protected_media' item.fabric_image.image.name %}" alt="" style="width:44px;height:44px;object-fit:cover;border:1px solid var(--tv-border);">
+            </td>
+            <td>
+              <a href="{% url 'classification:detail' item.pk %}" class="fw-semibold text-decoration-none text-dark">{{ item.fabric_image.original_filename }}</a>
+              <div class="small text-muted">{{ item.fabric_image.width }}&times;{{ item.fabric_image.height }} &middot; {{ item.user.username }}</div>
+            </td>
+            <td>
+              <span class="badge-tv-supported">{{ item.predicted_label|title }}</span>
+              {% if item.is_uncertain_or_invalid %}<span class="badge-tv-pending ms-1">LOW CONF</span>{% endif %}
+            </td>
+            <td class="font-mono">{{ item.confidence_percent|floatformat:1 }}%</td>
+            <td class="font-mono small">{{ item.model_version.version_tag }}</td>
+            <td class="small text-muted">{{ item.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'classification:detail' item.pk %}" class="btn btn-sm btn-tv-outline me-1">Open</a>
+              <form method="post" action="{% url 'reports:generate' %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="report_type" value="single">
+                <input type="hidden" name="report_format" value="pdf">
+                <input type="hidden" name="classification_id" value="{{ item.pk }}">
+                <button type="submit" class="btn btn-sm btn-light border me-1" title="Download PDF"><i class="bi bi-file-pdf"></i></button>
+              </form>
+              <form method="post" action="{% url 'classification:delete' item.pk %}" class="d-inline" onsubmit="return confirm('Delete this classification record permanently?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              No classification records found. <a href="{% url 'classification:classify' %}">Classify a fabric swatch</a>.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+  <nav class="mt-3" aria-label="History pagination">
+    <ul class="pagination pagination-sm justify-content-end">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ category_filter }}&date_from={{ date_from }}&date_to={{ date_to }}">Previous</a></li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ category_filter }}&date_from={{ date_from }}&date_to={{ date_to }}">Next</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

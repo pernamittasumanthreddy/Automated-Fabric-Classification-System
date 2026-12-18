@@ -1,0 +1,175 @@
+{% extends "base_app.html" %}
+
+{% block title %}03. Texture Laboratory — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">03. Texture Laboratory</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">03 / Computer Vision Metrology</div>
+    <h1 class="display-6 mb-0">Fabric Texture Laboratory</h1>
+  </div>
+  <span class="font-mono small text-muted">GLCM &middot; LBP &middot; CANNY &middot; FFT PERIODICITY</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="tv-panel p-4 mb-4">
+      <h2 class="h4 mb-3">Run Surface Analysis</h2>
+      <form method="post" enctype="multipart/form-data" data-show-loading>
+        {% csrf_token %}
+        <input type="file" id="textureFileInput" name="texture_image" accept=".jpg,.jpeg,.png,.webp" class="d-none">
+        <div class="tv-dropzone py-4 mb-3" data-dropzone data-input-id="textureFileInput" data-preview-id="textureUploadPreview" data-meta-id="textureUploadMeta">
+          <i class="bi bi-grid-3x3-gap fs-2" style="color:var(--tv-forest);"></i>
+          <div class="fw-semibold mt-2">Upload Swatch for Texture Analysis</div>
+          <div id="textureUploadMeta" class="font-mono small text-muted mt-1">JPG, PNG, WEBP</div>
+          <img id="textureUploadPreview" src="" alt="" class="img-fluid mt-2 d-none border" style="max-height:140px;">
+        </div>
+
+        {% if user_images %}
+          <div class="mb-3">
+            <label class="form-label font-mono small mb-1">OR SELECT EXISTING SWATCH</label>
+            <select name="fabric_image_id" class="form-select form-select-sm">
+              <option value="">-- Choose uploaded swatch --</option>
+              {% for img in user_images %}
+                <option value="{{ img.pk }}">{{ img.original_filename }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-tv-primary w-100">Extract Texture Metrics</button>
+      </form>
+    </div>
+
+    <div class="tv-panel p-4">
+      <h2 class="h5 mb-3">Recent Texture Runs</h2>
+      {% for item in recent_analyses %}
+        <a href="?analysis_id={{ item.pk }}" class="d-flex justify-content-between align-items-center py-2 border-bottom text-decoration-none text-dark small">
+          <span class="text-truncate pe-2 {% if selected_analysis and selected_analysis.pk == item.pk %}fw-bold{% endif %}">{{ item.source_filename }}</span>
+          <span class="font-mono text-muted">{{ item.surface_regularity_score|floatformat:0 }}/100</span>
+        </a>
+      {% empty %}
+        <p class="small text-muted mb-0">No texture analyses yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if selected_analysis %}
+      <div class="tv-panel p-4 mb-4 tv-result-animate">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <div class="font-mono small text-muted">OBSERVATIONAL VISUAL HINT</div>
+            <h2 class="h3 mb-0">{{ selected_analysis.appearance_hint }}</h2>
+          </div>
+          <span class="badge-tv-supported">{{ selected_analysis.source_filename }}</span>
+        </div>
+
+        <!-- 3-Way CV Preview -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="font-mono small text-muted mb-1">SOURCE SWATCH</div>
+            {% if selected_analysis.uploaded_image %}
+              <img src="{% url 'protected_media' selected_analysis.uploaded_image.name %}" alt="Source" class="img-fluid border w-100" style="height:190px;object-fit:cover;">
+            {% elif selected_analysis.fabric_image %}
+              <img src="{% url 'protected_media' selected_analysis.fabric_image.image.name %}" alt="Source" class="img-fluid border w-100" style="height:190px;object-fit:cover;">
+            {% endif %}
+          </div>
+          <div class="col-md-4">
+            <div class="font-mono small text-muted mb-1">CANNY EDGE TOPOLOGY</div>
+            {% if selected_analysis.edge_preview %}
+              <img src="{% url 'protected_media' selected_analysis.edge_preview.name %}" alt="Canny Edges" class="img-fluid border w-100" style="height:190px;object-fit:cover;">
+            {% endif %}
+          </div>
+          <div class="col-md-4">
+            <div class="font-mono small text-muted mb-1">LOCAL BINARY PATTERN (LBP)</div>
+            {% if selected_analysis.lbp_preview %}
+              <img src="{% url 'protected_media' selected_analysis.lbp_preview.name %}" alt="LBP Map" class="img-fluid border w-100" style="height:190px;object-fit:cover;">
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Numerical CV Stats -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.glcm_contrast|floatformat:2 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">GLCM CONTRAST</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.glcm_homogeneity|floatformat:3 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">HOMOGENEITY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.glcm_energy|floatformat:3 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">GLCM ENERGY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.surface_regularity_score|floatformat:1 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">FFT REGULARITY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.lbp_uniformity|floatformat:3 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">LBP UNIFORMITY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.lbp_entropy|floatformat:2 }}</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">LBP ENTROPY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{% widthratio selected_analysis.edge_density 1 100 %}%</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">EDGE DENSITY</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="tv-panel-beige p-2 text-center">
+              <div class="font-mono fw-bold fs-5">{{ selected_analysis.dominant_orientation_deg|floatformat:0 }}&deg;</div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">DOMINANT ANGLE</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Palette & Observations -->
+        <div class="row g-4">
+          <div class="col-md-5">
+            <h3 class="h5 mb-2">Dominant Color Palette</h3>
+            {% for swatch in selected_analysis.color_distribution.palette %}
+              <div class="d-flex align-items-center gap-2 py-1 border-bottom small">
+                <span class="tv-swatch-chip" style="background-color:{{ swatch.hex }};"></span>
+                <span class="font-mono">{{ swatch.hex }}</span>
+                <span class="ms-auto font-mono text-muted">{{ swatch.percentage }}%</span>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="col-md-7">
+            <h3 class="h5 mb-2">Visual Surface Observations</h3>
+            <ul class="small text-secondary ps-3 mb-0">
+              {% for obs in selected_analysis.observations %}
+                <li class="mb-1">{{ obs }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="tv-panel p-5 text-center text-muted">
+        <i class="bi bi-grid-3x3 fs-1 d-block mb-2"></i>
+        Upload a fabric photograph or pick an existing classified swatch on the left to inspect GLCM, LBP, edge orientation, and color distribution.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

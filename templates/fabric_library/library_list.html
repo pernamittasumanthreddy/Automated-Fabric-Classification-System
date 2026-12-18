@@ -1,0 +1,73 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block title %}05. Fabric Library — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">05. Fabric Library</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">05 / Textile Knowledge Archive</div>
+    <h1 class="display-6 mb-0">Fabric Knowledge Library</h1>
+  </div>
+  <div class="font-mono small text-muted">
+    {{ supported_count }} MODEL ACTIVE &middot; {{ total_count }} CATALOGED MATERIALS
+  </div>
+</div>
+
+<form method="get" class="tv-panel-beige p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label font-mono small mb-1">SEARCH MATERIAL OR APPLICATION</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="e.g. twill, protein, denim, moisture...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label font-mono small mb-1">MODEL STATUS</label>
+      <select name="support" class="form-select form-select-sm">
+        <option value="all" {% if support_filter == 'all' %}selected{% endif %}>All Materials</option>
+        <option value="supported" {% if support_filter == 'supported' %}selected{% endif %}>Model-Supported Only</option>
+        <option value="catalog" {% if support_filter == 'catalog' %}selected{% endif %}>Catalog Reference Only</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label font-mono small mb-1">WEAVE</label>
+      <input type="text" name="weave" value="{{ weave_filter }}" class="form-control form-control-sm" placeholder="Twill, Plain...">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-tv-primary btn-sm flex-grow-1">Search</button>
+      <a href="{% url 'fabric_library:list' %}" class="btn btn-tv-outline btn-sm">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="row g-4">
+  {% for cat in categories %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="tv-fabric-card h-100 d-flex flex-column">
+        {% if cat.reference_image_upload %}
+          <img src="{% url 'protected_media' cat.reference_image_upload.name %}" alt="{{ cat.name }}">
+        {% elif cat.reference_image_static %}
+          <img src="{% static cat.reference_image_static %}" alt="{{ cat.name }}">
+        {% endif %}
+        <div class="p-4 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h2 class="h3 mb-0">{{ cat.name }}</h2>
+            {% if cat.is_supported_by_model %}
+              <span class="badge-tv-supported">MODEL ACTIVE</span>
+            {% else %}
+              <span class="badge-tv-pending">TRAINING PENDING</span>
+            {% endif %}
+          </div>
+          <div class="font-mono small text-muted mb-2">{{ cat.weave_type }} &middot; {{ cat.fiber_origin }}</div>
+          <p class="small text-secondary flex-grow-1">{{ cat.description|truncatewords:26 }}</p>
+          <a href="{% url 'fabric_library:detail' cat.slug %}" class="btn btn-tv-outline btn-sm mt-2">Inspect Material Monograph</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="tv-panel p-5 text-center text-muted">No fabric categories match your search filter.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

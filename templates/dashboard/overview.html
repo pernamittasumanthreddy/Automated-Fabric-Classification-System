@@ -1,0 +1,299 @@
+{% extends "base_app.html" %}
+
+{% block title %}01. Overview — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">01. Overview</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">01 / Textile Intelligence Telemetry</div>
+    <h1 class="display-6 mb-0">Classification Analytics Overview</h1>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'classification:classify' %}" class="btn btn-tv-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Classify Fabric
+    </a>
+    <a href="{% url 'reports:hub' %}" class="btn btn-tv-outline btn-sm">
+      <i class="bi bi-file-earmark-arrow-down me-1"></i> Export Reports
+    </a>
+  </div>
+</div>
+
+<!-- Date & Category Filters -->
+<form method="get" class="tv-panel-beige p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label small font-mono mb-1">FROM DATE</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label small font-mono mb-1">TO DATE</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label small font-mono mb-1">FABRIC CATEGORY</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in filter_categories %}
+          <option value="{{ cat.name }}" {% if category_filter|lower == cat.name|lower %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-tv-primary btn-sm flex-grow-1">Apply Filters</button>
+      <a href="{% url 'dashboard:overview' %}" class="btn btn-tv-outline btn-sm">Reset</a>
+    </div>
+  </div>
+</form>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="tv-metric-tile h-100">
+      <div class="font-mono small text-muted mb-1">TOTAL CLASSIFIED</div>
+      <div class="tv-metric-value" data-countup="{{ total_classified }}">0</div>
+      <div class="small text-secondary mt-1">{% if is_admin_scope %}Platform-wide records{% else %}Your workspace records{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tv-metric-tile accent-terracotta h-100">
+      <div class="font-mono small text-muted mb-1">ACTIVE MODEL CLASSES</div>
+      <div class="tv-metric-value" data-countup="{{ supported_count }}">0</div>
+      <div class="small text-secondary mt-1">Trained fabric categories</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tv-metric-tile h-100">
+      <div class="font-mono small text-muted mb-1">MOST FREQUENT FABRIC</div>
+      <div class="tv-metric-value text-truncate" style="font-size:1.7rem;">{{ most_frequent_fabric|title }}</div>
+      <div class="small text-secondary mt-1">Top identified material</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tv-metric-tile accent-terracotta h-100">
+      <div class="font-mono small text-muted mb-1">AVERAGE CONFIDENCE</div>
+      <div class="tv-metric-value"><span data-countup="{{ avg_confidence }}" data-decimals="1" data-suffix="%">0%</span></div>
+      <div class="small text-secondary mt-1">Across filtered inspections</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="tv-panel p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Fabric Category Distribution</h2>
+        <span class="font-mono small text-muted">LIVE DB</span>
+      </div>
+      {% if chart_payload.category_labels %}
+        <div style="height:260px;"><canvas id="categoryDistChart"></canvas></div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">Classify swatches to populate category distribution.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="tv-panel p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Daily Classification Activity</h2>
+        <span class="font-mono small text-muted">LAST 14 ACTIVE DAYS</span>
+      </div>
+      {% if chart_payload.daily_labels %}
+        <div style="height:260px;"><canvas id="dailyActivityChart"></canvas></div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">No daily activity recorded within selected filters.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Monthly Trends</h2>
+      {% if chart_payload.monthly_labels %}
+        <div style="height:220px;"><canvas id="monthlyTrendChart"></canvas></div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">No monthly trend data yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Confidence Distribution</h2>
+      {% if total_classified > 0 %}
+        <div style="height:220px;"><canvas id="confidenceDistChart"></canvas></div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">Confidence bands appear after your first classification.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Category Confidence Comparison</h2>
+      {% if chart_payload.category_labels %}
+        <div style="height:220px;"><canvas id="categoryConfChart"></canvas></div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">No class comparison data available.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Active Model Summary & Recent History -->
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="tv-panel-beige p-4 h-100">
+      <div class="tv-kicker mb-1">Active Inference Engine</div>
+      <h2 class="h4 mb-3">Model Performance Summary</h2>
+      {% if active_model %}
+        <div class="mb-2"><span class="font-mono small text-muted">VERSION:</span> <strong>{{ active_model.version_tag }}</strong></div>
+        <div class="mb-3"><span class="font-mono small text-muted">ARCHITECTURE:</span> {{ active_model.get_architecture_display }}</div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="tv-panel p-2 text-center">
+              <div class="font-editorial fs-3 fw-bold">
+                {% if active_model.test_accuracy is not None %}{% widthratio active_model.test_accuracy 1 100 %}%{% else %}N/A{% endif %}
+              </div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">TEST ACCURACY</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="tv-panel p-2 text-center">
+              <div class="font-editorial fs-3 fw-bold">
+                {% if active_model.test_f1 is not None %}{% widthratio active_model.test_f1 1 100 %}%{% else %}N/A{% endif %}
+              </div>
+              <div class="font-mono text-muted" style="font-size:0.68rem;">WEIGHTED F1</div>
+            </div>
+          </div>
+        </div>
+        <a href="{% url 'model_management:performance' %}" class="btn btn-tv-outline btn-sm w-100">Inspect Confusion Matrix</a>
+      {% else %}
+        <p class="small text-secondary">No trained model is currently active.</p>
+        <a href="{% url 'model_management:performance' %}" class="btn btn-tv-primary btn-sm">Open Model Console</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="tv-panel p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Recent Classification History</h2>
+        <a href="{% url 'classification:history' %}" class="small text-decoration-none">Open Full Archive</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-texvision mb-0">
+          <thead>
+            <tr>
+              <th>Swatch</th>
+              <th>Filename</th>
+              <th>Predicted</th>
+              <th>Confidence</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_history %}
+              <tr>
+                <td style="width:52px;">
+                  <img src="{% url 'protected_media' row.fabric_image.image.name %}" alt="" style="width:40px;height:40px;object-fit:cover;border:1px solid var(--tv-border);">
+                </td>
+                <td>
+                  <a href="{% url 'classification:detail' row.pk %}" class="fw-semibold text-decoration-none text-dark">{{ row.fabric_image.original_filename|truncatechars:28 }}</a>
+                </td>
+                <td>
+                  <span class="badge-tv-supported">{{ row.predicted_label|title }}</span>
+                  {% if row.is_uncertain_or_invalid %}<span class="badge-tv-pending ms-1">UNCERTAIN</span>{% endif %}
+                </td>
+                <td class="font-mono">{{ row.confidence_percent|floatformat:1 }}%</td>
+                <td class="small text-muted">{{ row.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">No classifications match the current filters.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ chart_payload|json_script:"tv-dashboard-charts" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const rawEl = document.getElementById("tv-dashboard-charts");
+  if (!rawEl || typeof Chart === "undefined") return;
+  const data = JSON.parse(rawEl.textContent);
+  const palette = ["#1F4E3D", "#B45C3E", "#4A6B5D", "#8B6F4E", "#2C302D", "#C48A69", "#6F857B"];
+
+  if (document.getElementById("categoryDistChart") && data.category_labels.length) {
+    new Chart(document.getElementById("categoryDistChart"), {
+      type: "doughnut",
+      data: {
+        labels: data.category_labels,
+        datasets: [{ data: data.category_counts, backgroundColor: palette, borderColor: "#FCFAF5", borderWidth: 2 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right" } } }
+    });
+  }
+
+  if (document.getElementById("dailyActivityChart") && data.daily_labels.length) {
+    new Chart(document.getElementById("dailyActivityChart"), {
+      type: "line",
+      data: {
+        labels: data.daily_labels,
+        datasets: [{
+          label: "Classifications",
+          data: data.daily_counts,
+          borderColor: "#1F4E3D",
+          backgroundColor: "rgba(31,78,61,0.12)",
+          fill: true,
+          tension: 0.25
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+
+  if (document.getElementById("monthlyTrendChart") && data.monthly_labels.length) {
+    new Chart(document.getElementById("monthlyTrendChart"), {
+      type: "bar",
+      data: {
+        labels: data.monthly_labels,
+        datasets: [{ label: "Monthly Volume", data: data.monthly_counts, backgroundColor: "#B45C3E" }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+
+  if (document.getElementById("confidenceDistChart")) {
+    new Chart(document.getElementById("confidenceDistChart"), {
+      type: "bar",
+      data: {
+        labels: ["0-40%", "40-60%", "60-80%", "80-100%"],
+        datasets: [{ label: "Swatches", data: data.confidence_buckets, backgroundColor: ["#B45C3E", "#C48A69", "#4A6B5D", "#1F4E3D"] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+
+  if (document.getElementById("categoryConfChart") && data.category_labels.length) {
+    new Chart(document.getElementById("categoryConfChart"), {
+      type: "bar",
+      data: {
+        labels: data.category_labels,
+        datasets: [{ label: "Avg Confidence (%)", data: data.category_avg_conf, backgroundColor: "#1F4E3D" }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends "base_app.html" %}
+
+{% block title %}07. Model Performance — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">07. Model Performance</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">07 / CNN Evaluation &amp; Training</div>
+    <h1 class="display-6 mb-0">Model Performance &amp; Benchmarks</h1>
+  </div>
+  <a href="{% url 'datasets:list' %}" class="btn btn-tv-outline btn-sm"><i class="bi bi-database me-1"></i> Inspect Datasets</a>
+</div>
+
+{% if selected_model %}
+  <!-- Measured Held-Out Test Metrics -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="tv-metric-tile">
+        <div class="font-mono small text-muted mb-1">HELD-OUT TEST ACCURACY</div>
+        <div class="tv-metric-value">
+          {% if selected_model.test_accuracy is not None %}{% widthratio selected_model.test_accuracy 1 100 %}%{% else %}N/A{% endif %}
+        </div>
+        <div class="small text-secondary mt-1">{{ selected_model.version_tag }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="tv-metric-tile accent-terracotta">
+        <div class="font-mono small text-muted mb-1">WEIGHTED PRECISION</div>
+        <div class="tv-metric-value">
+          {% if selected_model.test_precision is not None %}{% widthratio selected_model.test_precision 1 100 %}%{% else %}N/A{% endif %}
+        </div>
+        <div class="small text-secondary mt-1">{{ selected_model.get_architecture_display }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="tv-metric-tile">
+        <div class="font-mono small text-muted mb-1">WEIGHTED RECALL</div>
+        <div class="tv-metric-value">
+          {% if selected_model.test_recall is not None %}{% widthratio selected_model.test_recall 1 100 %}%{% else %}N/A{% endif %}
+        </div>
+        <div class="small text-secondary mt-1">{{ selected_model.class_names|length }} classes</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="tv-metric-tile accent-terracotta">
+        <div class="font-mono small text-muted mb-1">WEIGHTED F1-SCORE</div>
+        <div class="tv-metric-value">
+          {% if selected_model.test_f1 is not None %}{% widthratio selected_model.test_f1 1 100 %}%{% else %}N/A{% endif %}
+        </div>
+        <div class="small text-secondary mt-1">{{ selected_model.evaluation_notes|truncatechars:45 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Training Curves & Confusion Matrix -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="tv-panel p-4 h-100">
+        <h2 class="h4 mb-3">Training &amp; Validation Accuracy / Loss</h2>
+        {% if latest_run and latest_run.training_history %}
+          <div style="height:280px;"><canvas id="trainingHistoryChart"></canvas></div>
+          {{ latest_run.training_history|json_script:"tv-training-history" }}
+        {% else %}
+          <p class="small text-muted py-5 text-center mb-0">No epoch telemetry logged for this model version.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="tv-panel p-4 h-100">
+        <h2 class="h4 mb-3">Held-Out Test Confusion Matrix</h2>
+        {% if cm_rows %}
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered text-center align-middle small mb-2">
+              <thead class="table-light">
+                <tr>
+                  <th class="font-mono">True \ Pred</th>
+                  {% for cls in selected_model.class_names %}
+                    <th class="font-mono">{{ cls|slice:":6"|title }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in cm_rows %}
+                  <tr>
+                    <th class="text-start font-mono bg-light">{{ row.label|title }}</th>
+                    {% for val in row.values %}
+                      <td class="font-mono {% if forloop.counter0 == forloop.parentloop.counter0 and val > 0 %}fw-bold{% endif %}" style="{% if forloop.counter0 == forloop.parentloop.counter0 and val > 0 %}background:var(--tv-forest-tint);color:var(--tv-forest-dark);{% elif val > 0 %}background:var(--tv-terracotta-tint);{% endif %}">
+                        {{ val }}
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="small text-muted">Confusion matrix unavailable.</p>
+        {% endif %}
+
+        {% if selected_model.per_class_metrics %}
+          <h3 class="h6 mt-3 mb-2">Per-Class Test Metrics</h3>
+          <div class="table-responsive">
+            <table class="table table-sm table-texvision mb-0">
+              <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead>
+              <tbody>
+                {% for cls, m in selected_model.per_class_metrics.items %}
+                  <tr>
+                    <td class="fw-semibold">{{ cls|title }}</td>
+                    <td class="font-mono">{{ m.precision|floatformat:2 }}</td>
+                    <td class="font-mono">{{ m.recall|floatformat:2 }}</td>
+                    <td class="font-mono">{{ m.f1_score|floatformat:2 }}</td>
+                    <td class="font-mono">{{ m.support }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Model Version Comparison Table -->
+<div class="tv-panel p-4 mb-4">
+  <h2 class="h4 mb-3">Trained Model Versions &amp; Architecture Comparison</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-texvision mb-0">
+      <thead>
+        <tr>
+          <th>Version Tag</th>
+          <th>Architecture</th>
+          <th>Classes</th>
+          <th>Test Accuracy</th>
+          <th>Weighted F1</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in models %}
+          <tr>
+            <td class="font-mono fw-semibold">{{ m.version_tag }}</td>
+            <td>{{ m.get_architecture_display }}</td>
+            <td class="font-mono">{{ m.class_names|length }}</td>
+            <td class="font-mono">{% if m.test_accuracy is not None %}{% widthratio m.test_accuracy 1 100 %}%{% else %}N/A{% endif %}</td>
+            <td class="font-mono">{% if m.test_f1 is not None %}{% widthratio m.test_f1 1 100 %}%{% else %}N/A{% endif %}</td>
+            <td>
+              {% if m.is_active %}
+                <span class="badge-tv-supported">ACTIVE</span>
+              {% else %}
+                <span class="badge bg-light text-dark border rounded-1">ARCHIVED</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="?model_id={{ m.pk }}" class="btn btn-sm btn-tv-outline me-1">Inspect</a>
+              {% if is_admin and not m.is_active %}
+                <form method="post" action="{% url 'model_management:activate' m.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-tv-primary">Activate</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center py-4 text-muted">No trained models registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Admin Training Console & Run History -->
+<div class="row g-4">
+  {% if is_admin %}
+    <div class="col-lg-5">
+      <div class="tv-panel-beige p-4 h-100">
+        <div class="tv-kicker mb-1">Admin Training Pipeline</div>
+        <h2 class="h4 mb-3">Train New CNN Model</h2>
+        <form method="post" action="{% url 'model_management:start_training' %}">
+          {% csrf_token %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Model Name</label>
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. TexVision MobileNetV2 v2">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Dataset</label>
+            <select name="dataset_id" class="form-select form-select-sm" required>
+              {% for ds in datasets %}
+                <option value="{{ ds.pk }}">{{ ds.name }} ({{ ds.get_status_display }}, {{ ds.total_images }} imgs)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Architecture</label>
+              <select name="architecture" class="form-select form-select-sm">
+                <option value="mobilenetv2">MobileNetV2 (Transfer)</option>
+                <option value="custom_cnn">Custom 4-Block CNN</option>
+                <option value="efficientnetb0">EfficientNetB0 (Transfer)</option>
+              </select>
+            </div>
+            <div class="col-3">
+              <label class="form-label small fw-semibold">Epochs</label>
+              <input type="number" name="epochs" value="12" min="2" max="50" class="form-control form-control-sm">
+            </div>
+            <div class="col-3">
+              <label class="form-label small fw-semibold">Batch</label>
+              <input type="number" name="batch_size" value="16" min="4" max="64" class="form-control form-control-sm">
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="activate_on_finish" id="activateCheck" checked>
+            <label class="form-check-label small" for="activateCheck">Activate model automatically when evaluation completes</label>
+          </div>
+          <button type="submit" class="btn btn-tv-primary w-100">Launch Background Training</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="{% if is_admin %}col-lg-7{% else %}col-12{% endif %}">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Training Run Log</h2>
+      {% for run in active_runs %}
+        <div class="border p-3 mb-2 small" data-run-id="{{ run.pk }}" data-run-status="{{ run.status }}">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>Run #{{ run.pk }} &middot; {{ run.get_architecture_display }}</strong>
+            <span class="font-mono badge {% if run.status == 'completed' %}bg-success{% elif run.status == 'failed' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+              {{ run.status|upper }} ({{ run.epochs_completed }}/{{ run.epochs_requested }})
+            </span>
+          </div>
+          <pre class="bg-light p-2 mb-0 font-mono" style="font-size:0.74rem;max-height:110px;overflow:auto;">{{ run.logs }}</pre>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No training runs executed yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const histEl = document.getElementById("tv-training-history");
+  if (histEl && typeof Chart !== "undefined") {
+    const h = JSON.parse(histEl.textContent);
+    const epochs = (h.loss || []).map((_, i) => `Epoch ${i + 1}`);
+    if (epochs.length && document.getElementById("trainingHistoryChart")) {
+      new Chart(document.getElementById("trainingHistoryChart"), {
+        type: "line",
+        data: {
+          labels: epochs,
+          datasets: [
+            { label: "Train Acc", data: h.accuracy || [], borderColor: "#1F4E3D", tension: 0.2 },
+            { label: "Val Acc", data: h.val_accuracy || [], borderColor: "#4A6B5D", borderDash: [4, 4], tension: 0.2 },
+            { label: "Train Loss", data: h.loss || [], borderColor: "#B45C3E", tension: 0.2 },
+            { label: "Val Loss", data: h.val_loss || [], borderColor: "#C48A69", borderDash: [4, 4], tension: 0.2 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+  }
+
+  // Poll any running training job every 4 seconds
+  const running = document.querySelector("[data-run-status='running']");
+  if (running) {
+    const runId = running.getAttribute("data-run-id");
+    const timer = setInterval(async () => {
+      try {
+        const resp = await fetch(`/models/runs/${runId}/status/`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const pre = running.querySelector("pre");
+        if (pre && data.logs) pre.textContent = data.logs;
+        if (data.status === "completed" || data.status === "failed") {
+          clearInterval(timer);
+          window.location.reload();
+        }
+      } catch (e) {}
+    }, 4000);
+  }
+});
+</script>
+{% endblock %}

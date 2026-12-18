@@ -1,0 +1,119 @@
+{% extends "base_app.html" %}
+
+{% block title %}Datasets — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Datasets</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">Dataset Engineering &amp; Validation</div>
+    <h1 class="display-6 mb-0">Textile Image Datasets</h1>
+  </div>
+  <a href="{% url 'model_management:performance' %}" class="btn btn-tv-outline btn-sm"><i class="bi bi-cpu me-1"></i> Model Performance</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% for ds in datasets %}
+      <div class="tv-panel p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 class="h3 mb-1">{{ ds.name }}</h2>
+            <div class="font-mono small text-muted">{{ ds.root_path }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            {% if ds.status == 'ready' %}
+              <span class="badge-tv-supported">READY FOR TRAINING</span>
+            {% else %}
+              <span class="badge-tv-pending">{{ ds.get_status_display|upper }}</span>
+            {% endif %}
+            {% if is_admin %}
+              <form method="post" action="{% url 'datasets:rescan' ds.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-tv-outline">Verify &amp; Rescan</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-3"><div class="tv-panel-beige p-2"><div class="font-editorial fs-4 fw-bold">{{ ds.total_images }}</div><div class="font-mono text-muted" style="font-size:0.68rem;">TOTAL IMAGES</div></div></div>
+          <div class="col-3"><div class="tv-panel-beige p-2"><div class="font-editorial fs-4 fw-bold">{{ ds.train_count }}</div><div class="font-mono text-muted" style="font-size:0.68rem;">TRAIN SPLIT</div></div></div>
+          <div class="col-3"><div class="tv-panel-beige p-2"><div class="font-editorial fs-4 fw-bold">{{ ds.validation_count }}</div><div class="font-mono text-muted" style="font-size:0.68rem;">VALIDATION</div></div></div>
+          <div class="col-3"><div class="tv-panel-beige p-2"><div class="font-editorial fs-4 fw-bold">{{ ds.test_count }}</div><div class="font-mono text-muted" style="font-size:0.68rem;">HELD-OUT TEST</div></div></div>
+        </div>
+
+        {% if ds.validation_errors %}
+          <div class="alert alert-danger small rounded-1">
+            <strong>Structure Errors:</strong>
+            <ul class="mb-0 ps-3">{% for err in ds.validation_errors %}<li>{{ err }}</li>{% endfor %}</ul>
+          </div>
+        {% endif %}
+        {% if ds.class_imbalance_warnings %}
+          <div class="alert alert-warning small rounded-1">
+            <strong>Dataset Warnings:</strong>
+            <ul class="mb-0 ps-3">{% for w in ds.class_imbalance_warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+          </div>
+        {% endif %}
+
+        {% if ds.class_distribution %}
+          <div class="table-responsive">
+            <table class="table table-sm table-texvision mb-0">
+              <thead><tr><th>Class Folder</th><th>Train</th><th>Validation</th><th>Test</th><th>Total</th></tr></thead>
+              <tbody>
+                {% for cls, counts in ds.class_distribution.items %}
+                  <tr>
+                    <td class="fw-semibold">{{ cls|title }}</td>
+                    <td class="font-mono">{{ counts.train }}</td>
+                    <td class="font-mono">{{ counts.validation }}</td>
+                    <td class="font-mono">{{ counts.test }}</td>
+                    <td class="font-mono fw-bold">{{ counts.train|add:counts.validation|add:counts.test }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="tv-panel p-5 text-center text-muted">No datasets registered yet.</div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if is_admin %}
+      <div class="tv-panel-beige p-4 mb-4">
+        <h2 class="h4 mb-2">Import Dataset</h2>
+        <p class="small text-secondary">Expected ZIP or local directory structure: <code>train/&lt;class&gt;/</code>, <code>validation/&lt;class&gt;/</code>, <code>test/&lt;class&gt;/</code>.</p>
+        <form method="post" action="{% url 'datasets:import' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Dataset Name</label>
+            <input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. Mill Audit Batch 2026">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Upload Structured ZIP</label>
+            <input type="file" name="dataset_zip" accept=".zip" class="form-control form-control-sm">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Or Local Folder Path</label>
+            <input type="text" name="local_path" class="form-control form-control-sm" placeholder="C:\path\to\dataset">
+          </div>
+          <button type="submit" class="btn btn-tv-primary w-100">Register &amp; Validate Dataset</button>
+        </form>
+      </div>
+    {% endif %}
+
+    <div class="tv-panel p-4">
+      <h2 class="h5 mb-2">Leakage Prevention Policy</h2>
+      <p class="small text-secondary mb-0">
+        TexVision enforces strict separation across <code>train/</code>, <code>validation/</code>, and <code>test/</code> folders so identical swatches or simultaneous camera shots never span training and evaluation splits.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

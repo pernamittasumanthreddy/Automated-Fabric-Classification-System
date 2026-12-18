@@ -1,0 +1,79 @@
+{% extends "base_app.html" %}
+
+{% block title %}02. Classify Fabric — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">02. Classify Fabric</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">02 / Deep Learning Inference</div>
+    <h1 class="display-6 mb-0">Fabric Image Classification</h1>
+  </div>
+  {% if active_model %}
+    <span class="badge-tv-supported">ACTIVE MODEL: {{ active_model.version_tag }}</span>
+  {% else %}
+    <span class="badge-tv-pending">NO ACTIVE MODEL</span>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="tv-panel p-4">
+      <h2 class="h4 mb-3">Upload Textile Swatch Image</h2>
+      <form method="post" enctype="multipart/form-data" data-show-loading>
+        {% csrf_token %}
+        <input type="file" id="fabricUploadInput" name="fabric_image" accept=".jpg,.jpeg,.png,.webp" class="d-none" required>
+
+        <div class="tv-dropzone mb-3" data-dropzone data-input-id="fabricUploadInput" data-preview-id="fabricUploadPreview" data-meta-id="fabricUploadMeta">
+          <i class="bi bi-cloud-arrow-up fs-1" style="color:var(--tv-forest);"></i>
+          <div class="font-editorial fs-4 mt-2">Drop fabric photograph here or click to browse</div>
+          <div class="small text-secondary mt-1">Supported formats: JPG, JPEG, PNG, WEBP &middot; Max size: 10 MB</div>
+          <div id="fabricUploadMeta" class="font-mono small text-muted mt-2">No file selected yet</div>
+          <img id="fabricUploadPreview" src="" alt="Preview" class="img-fluid mt-3 d-none border" style="max-height:260px;border-radius:2px;">
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="small text-muted">
+            <i class="bi bi-shield-lock me-1"></i> Uploaded swatches are stored privately and never exposed publicly.
+          </div>
+          <button type="submit" class="btn btn-tv-primary" {% if not active_model %}disabled{% endif %}>
+            <i class="bi bi-cpu me-1"></i> Run CNN Classification
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="tv-panel-beige p-4 mb-4">
+      <h2 class="h4 mb-2">Model-Supported Classes</h2>
+      <p class="small text-secondary mb-3">
+        Only classes present in the active trained CNN model are listed below. Low-confidence or non-fabric images trigger an explicit warning.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        {% for cat in supported_categories %}
+          <a href="{% url 'fabric_library:detail' cat.slug %}" class="badge-tv-supported text-decoration-none">{{ cat.name }}</a>
+        {% empty %}
+          <span class="small text-danger">No trained categories available yet.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="tv-panel p-4">
+      <h2 class="h4 mb-3">Your Recent Swatches</h2>
+      {% for item in recent_samples %}
+        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+          <img src="{% url 'protected_media' item.fabric_image.image.name %}" alt="" style="width:46px;height:46px;object-fit:cover;border:1px solid var(--tv-border);">
+          <div class="flex-grow-1 min-w-0">
+            <a href="{% url 'classification:detail' item.pk %}" class="fw-semibold text-decoration-none text-dark d-block text-truncate">{{ item.fabric_image.original_filename }}</a>
+            <div class="small text-muted">{{ item.predicted_label|title }} &middot; {{ item.confidence_percent|floatformat:1 }}%</div>
+          </div>
+          <a href="{% url 'classification:detail' item.pk %}" class="btn btn-sm btn-tv-outline">Open</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">Upload your first fabric swatch to begin building history.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
