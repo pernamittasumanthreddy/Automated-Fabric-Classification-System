@@ -1,0 +1,27 @@
+# Python / Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+
+# Local Database, Logs & Runtime Caches
+db.sqlite3
+db.sqlite3-journal
+logs/
+.cache/
+staticfiles/
+
+# User-uploaded private media & generated reports
+media/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
