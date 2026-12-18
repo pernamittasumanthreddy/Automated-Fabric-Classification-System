@@ -1,0 +1,347 @@
+{% extends "base_public.html" %}
+{% load static %}
+
+{% block title %}TexVision — Every Fabric Has a Signature{% endblock %}
+
+{% block content %}
+<!-- 1. Full-Width Photographic Hero -->
+<section class="tv-hero">
+  <div class="tv-hero-bg" style="background-image: url('{% static 'images/hero-textiles.jpg' %}');"></div>
+  <div class="tv-hero-overlay"></div>
+  <div class="container py-5">
+    <div class="tv-hero-content py-4">
+      <div class="tv-kicker text-uppercase mb-3 tv-hero-animate" style="color:#e0b79f;">
+        Every Fabric Has a Signature
+      </div>
+      <h1 class="tv-hero-title mb-4 tv-hero-animate">
+        Know Your Fabric.<br>Beyond What Meets the Eye.
+      </h1>
+      <p class="lead mb-4 tv-hero-animate" style="color:#e8e2d7; max-width:600px;">
+        Transform textile images into intelligent material insights with deep learning-powered fabric recognition.
+      </p>
+      <div class="d-flex flex-wrap gap-3 tv-hero-animate">
+        <a href="#about" class="btn btn-tv-outline-light">
+          Explore TexVision <i class="bi bi-arrow-down-short ms-1"></i>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'classification:classify' %}{% else %}{% url 'accounts:login' %}?next={% url 'classification:classify' %}{% endif %}" class="btn btn-tv-terracotta">
+          Try Fabric Classification <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <div class="row g-3 mt-5 pt-3 border-top border-light border-opacity-25 tv-hero-animate">
+        <div class="col-4 col-sm-auto me-sm-4">
+          <div class="font-editorial fs-2 fw-bold text-white" data-countup="{{ supported_count }}">0</div>
+          <div class="font-mono text-white-50" style="font-size:0.72rem;">ACTIVE CNN CLASSES</div>
+        </div>
+        <div class="col-4 col-sm-auto me-sm-4">
+          <div class="font-editorial fs-2 fw-bold text-white" data-countup="{{ catalog_count }}">0</div>
+          <div class="font-mono text-white-50" style="font-size:0.72rem;">CATALOGED FABRICS</div>
+        </div>
+        <div class="col-4 col-sm-auto">
+          {% if active_model and active_model.test_accuracy %}
+            <div class="font-editorial fs-2 fw-bold text-white" data-countup="{{ active_model.test_accuracy|floatformat:2 }}" data-decimals="2">0</div>
+            <div class="font-mono text-white-50" style="font-size:0.72rem;">HELD-OUT TEST RATIO</div>
+          {% else %}
+            <div class="font-editorial fs-2 fw-bold text-white" data-countup="{{ total_classifications }}">0</div>
+            <div class="font-mono text-white-50" style="font-size:0.72rem;">LOGGED INSPECTIONS</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. About TexVision -->
+<section id="about" class="py-5 my-4">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5 tv-reveal">
+        <div class="tv-kicker mb-2">01 / Material Intelligence</div>
+        <h2 class="display-5 mb-3">Built for mills, ateliers, and textile laboratories.</h2>
+        <p class="text-secondary">
+          TexVision unites convolutional neural networks with classical computer-vision surface metrology.
+          From incoming bale inspection to design-studio swatch archiving, every upload is standardized,
+          verified for image quality, and evaluated against trained deep-learning models.
+        </p>
+        <div class="tv-panel-beige p-3 mt-4">
+          <div class="font-mono small text-uppercase text-muted mb-1">Scientific Integrity Standard</div>
+          <p class="small mb-0">
+            TexVision never fabricates predictions or hides low confidence. Uncertain swatches trigger explicit
+            warnings, and texture metrics are strictly distinguished from chemical fiber certification.
+          </p>
+        </div>
+      </div>
+      <div class="col-lg-7 tv-reveal">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="tv-panel p-4 h-100">
+              <div class="font-mono text-muted small mb-2">MODEL ARCHITECTURE</div>
+              <h3 class="h4">MobileNetV2 &amp; Custom CNN</h3>
+              <p class="small text-secondary mb-0">
+                Transfer learning fine-tuned on curated textile imagery with held-out test validation and side-by-side
+                architecture benchmarking.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="tv-panel p-4 h-100">
+              <div class="font-mono text-muted small mb-2">SURFACE METROLOGY</div>
+              <h3 class="h4">GLCM, LBP &amp; Edge Maps</h3>
+              <p class="small text-secondary mb-0">
+                Quantify surface contrast, homogeneity, dominant weave orientation, and dominant color palettes in one workspace.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="tv-panel p-4 h-100">
+              <div class="font-mono text-muted small mb-2">EMBEDDING SEARCH</div>
+              <h3 class="h4">Visual Swatch Comparison</h3>
+              <p class="small text-secondary mb-0">
+                Compare two fabric images using 128-D CNN feature embeddings, texture vectors, and HSV color distributions.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="tv-panel p-4 h-100">
+              <div class="font-mono text-muted small mb-2">AUDIT READY</div>
+              <h3 class="h4">PDF, Excel &amp; CSV Reports</h3>
+              <p class="small text-secondary mb-0">
+                Export single-swatch inspection dossiers or aggregate quality analytics directly from live database records.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Fabric Classification Workflow -->
+<section id="workflow" class="py-5 bg-weave-pattern border-top border-bottom" style="border-color:var(--tv-border) !important;">
+  <div class="container py-3">
+    <div class="row mb-4 tv-reveal">
+      <div class="col-lg-7">
+        <div class="tv-kicker mb-2">02 / End-to-End Pipeline</div>
+        <h2 class="display-5">From macro capture to verified material record.</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3 tv-reveal">
+        <div class="tv-panel p-4 h-100">
+          <div class="font-mono fs-5 mb-2" style="color:var(--tv-terracotta);">STEP 01</div>
+          <h3 class="h4">Format &amp; Quality Audit</h3>
+          <p class="small text-secondary mb-0">
+            Validates JPG, JPEG, PNG, or WEBP integrity, size limits, resolution, focus sharpness, and lighting exposure.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3 tv-reveal">
+        <div class="tv-panel p-4 h-100">
+          <div class="font-mono fs-5 mb-2" style="color:var(--tv-terracotta);">STEP 02</div>
+          <h3 class="h4">Consistent Preprocessing</h3>
+          <p class="small text-secondary mb-0">
+            Applies edge-preserving bilateral denoising, LAB CLAHE contrast balancing, and 224×224 normalization matching training.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3 tv-reveal">
+        <div class="tv-panel p-4 h-100">
+          <div class="font-mono fs-5 mb-2" style="color:var(--tv-terracotta);">STEP 03</div>
+          <h3 class="h4">CNN Inference &amp; Top-3</h3>
+          <p class="small text-secondary mb-0">
+            Extracts softmax class probabilities, top-3 candidate fabrics, normalized uncertainty entropy, and 128-D embeddings.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3 tv-reveal">
+        <div class="tv-panel p-4 h-100">
+          <div class="font-mono fs-5 mb-2" style="color:var(--tv-terracotta);">STEP 04</div>
+          <h3 class="h4">Archive &amp; Reporting</h3>
+          <p class="small text-secondary mb-0">
+            Persists results in protected storage for dashboard analytics, side-by-side comparison, and PDF/XLSX/CSV export.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Supported Fabric Categories -->
+<section id="categories" class="py-5 my-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 tv-reveal">
+      <div>
+        <div class="tv-kicker mb-2">03 / Material Taxonomy</div>
+        <h2 class="display-5 mb-1">Supported Fabric Categories</h2>
+        <p class="text-secondary mb-0">
+          Only categories present in the active trained CNN model are marked active for live recognition.
+        </p>
+      </div>
+      <a href="{% url 'fabric_library:list' %}" class="btn btn-tv-outline btn-sm">Open Full Knowledge Library</a>
+    </div>
+
+    <div class="row g-4">
+      {% for cat in all_categories %}
+        <div class="col-sm-6 col-lg-4 col-xl-3 tv-reveal">
+          <div class="tv-fabric-card h-100 d-flex flex-column">
+            {% if cat.reference_image_static %}
+              <img src="{% static cat.reference_image_static %}" alt="{{ cat.name }} macro swatch" loading="lazy">
+            {% endif %}
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h3 class="h4 mb-0">{{ cat.name }}</h3>
+                {% if cat.is_supported_by_model %}
+                  <span class="badge-tv-supported">MODEL ACTIVE</span>
+                {% else %}
+                  <span class="badge-tv-pending">CATALOG ONLY</span>
+                {% endif %}
+              </div>
+              <div class="font-mono text-muted mb-2" style="font-size:0.72rem;">{{ cat.weave_type }}</div>
+              <p class="small text-secondary flex-grow-1 mb-0">{{ cat.description|truncatewords:20 }}</p>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 5. Deep Learning Technology & 6. Demo Preview -->
+<section id="technology" class="py-5 bg-weave-pattern border-top border-bottom" style="border-color:var(--tv-border) !important;">
+  <div class="container py-3">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-6 tv-reveal">
+        <div class="tv-kicker mb-2">04 / Deep Learning Architecture</div>
+        <h2 class="display-5 mb-3">Transfer learning engineered for micro-weave discrimination.</h2>
+        <p class="text-secondary">
+          Textile surfaces differ across subtle yarn twist, diagonal twill ridges, fiber halos, and specular highlights.
+          TexVision trains a MobileNetV2 backbone alongside a custom 4-block CNN baseline using augmentation across rotation,
+          zoom, brightness, and horizontal flips—with strict train/validation/test separation to prevent sample leakage.
+        </p>
+        <ul class="list-unstyled small mt-3">
+          <li class="mb-2"><i class="bi bi-check2-square text-success me-2"></i>Categorical cross-entropy with Adam, EarlyStopping &amp; ReduceLROnPlateau</li>
+          <li class="mb-2"><i class="bi bi-check2-square text-success me-2"></i>Held-out test evaluation: accuracy, precision, recall, F1, and confusion matrix</li>
+          <li class="mb-2"><i class="bi bi-check2-square text-success me-2"></i>Confidence thresholding and Shannon entropy guard against non-fabric uploads</li>
+        </ul>
+      </div>
+      <div class="col-lg-6 tv-reveal">
+        <div class="tv-panel p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <span class="font-mono small text-muted">CLASSIFICATION INSPECTION PREVIEW</span>
+            <span class="badge-tv-supported">LIVE PIPELINE</span>
+          </div>
+          <div class="row g-3 align-items-center">
+            <div class="col-5">
+              <img src="{% static 'images/fabrics/denim.jpg' %}" alt="Denim macro weave preview" class="img-fluid border" style="border-radius:2px;">
+            </div>
+            <div class="col-7">
+              <div class="font-mono small text-muted">REPRESENTATIVE SWATCH</div>
+              <div class="font-editorial fs-3 fw-bold">3x1 Indigo Twill</div>
+              <p class="small text-secondary mb-2">
+                Upload your own macro photograph inside the workspace to inspect real CNN probabilities,
+                preprocessed CLAHE views, and GLCM texture telemetry.
+              </p>
+              <a href="{% url 'classification:classify' %}" class="btn btn-tv-primary btn-sm">Launch Classifier</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Platform Features & 8. Industry Applications -->
+<section id="applications" class="py-5 my-4">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-6 tv-reveal">
+        <div class="tv-kicker mb-2">05 / Platform Capabilities</div>
+        <h2 class="display-6 mb-4">Complete Textile Lab Suite</h2>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="tv-panel p-3 h-100">
+              <div class="fw-semibold mb-1"><i class="bi bi-bar-chart-line me-2" style="color:var(--tv-forest);"></i>Live Analytics</div>
+              <p class="small text-secondary mb-0">Real-time database charts with date and category filters.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="tv-panel p-3 h-100">
+              <div class="fw-semibold mb-1"><i class="bi bi-eye me-2" style="color:var(--tv-forest);"></i>Preprocessing View</div>
+              <p class="small text-secondary mb-0">Compare raw upload against standardized denoised CLAHE input.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="tv-panel p-3 h-100">
+              <div class="fw-semibold mb-1"><i class="bi bi-shield-check me-2" style="color:var(--tv-forest);"></i>Role Permissions</div>
+              <p class="small text-secondary mb-0">Private user histories and protected media storage.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="tv-panel p-3 h-100">
+              <div class="fw-semibold mb-1"><i class="bi bi-hdd-stack me-2" style="color:var(--tv-forest);"></i>Dataset Manager</div>
+              <p class="small text-secondary mb-0">Validate splits, detect class imbalance, and retrain models.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 tv-reveal">
+        <div class="tv-kicker mb-2">06 / Industry Applications</div>
+        <h2 class="display-6 mb-4">Where TexVision Fits</h2>
+        <div class="list-group rounded-1">
+          <div class="list-group-item bg-transparent border-secondary-subtle py-3">
+            <div class="fw-semibold">Textile Mills &amp; Weaving Plants</div>
+            <div class="small text-secondary">Rapid incoming greige and finished lot verification alongside texture regularity checks.</div>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary-subtle py-3">
+            <div class="fw-semibold">Garment Manufacturers &amp; QA Teams</div>
+            <div class="small text-secondary">Standardize supplier swatch intake with exportable PDF and Excel inspection logs.</div>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary-subtle py-3">
+            <div class="fw-semibold">Fashion Design Studios &amp; Wholesalers</div>
+            <div class="small text-secondary">Catalog deadstock rolls, compare candidate swatches visually, and check care specifications.</div>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary-subtle py-3">
+            <div class="fw-semibold">Material Science &amp; Textile Education</div>
+            <div class="small text-secondary">Benchmark MobileNetV2 vs. custom CNNs and inspect GLCM/LBP features interactively.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Why TexVision & 10. Footer -->
+<section class="py-5" style="background-color:var(--tv-charcoal); color:#e8e2d7;">
+  <div class="container py-3">
+    <div class="row g-4 align-items-center pb-5 border-bottom border-secondary border-opacity-25">
+      <div class="col-lg-8">
+        <div class="tv-kicker mb-2" style="color:#d69178;">07 / Why TexVision</div>
+        <h2 class="display-5 text-white mb-2">Precision computer vision without black-box hype.</h2>
+        <p class="text-white-50 mb-0">
+          Measured test metrics, honest confidence warnings, local execution with zero external API dependencies,
+          and an interface tailored to textile professionals.
+        </p>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <a href="{% url 'accounts:register' %}" class="btn btn-tv-terracotta px-4 py-2">Start Inspecting Fabrics</a>
+      </div>
+    </div>
+
+    <footer class="pt-4 row g-4 small text-white-50">
+      <div class="col-md-5">
+        <div class="font-editorial fs-4 text-white">TexVision</div>
+        <div>Every Fabric Has a Signature.</div>
+      </div>
+      <div class="col-md-4">
+        <div class="font-mono text-white mb-1" style="font-size:0.72rem;">PLATFORM MODULES</div>
+        <div>Classification &middot; Texture Lab &middot; Swatch Comparison &middot; Model Evaluation &middot; Reporting</div>
+      </div>
+      <div class="col-md-3 text-md-end">
+        <div class="font-mono text-white mb-1" style="font-size:0.72rem;">CONTACT</div>
+        <div>lab@texvision.local</div>
+      </div>
+    </footer>
+  </div>
+</section>
+{% endblock %}
