@@ -1,0 +1,90 @@
+{% extends "base_app.html" %}
+
+{% block title %}08. Reports — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">08. Reports</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">08 / Export &amp; Documentation</div>
+    <h1 class="display-6 mb-0">Inspection &amp; Analytics Reports</h1>
+  </div>
+  <span class="font-mono small text-muted">{{ total_records }} CLASSIFICATIONS AVAILABLE</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="tv-panel p-4 mb-4">
+      <h2 class="h4 mb-3">Generate Aggregate Report</h2>
+      <p class="small text-secondary">Export category distribution statistics and classification records from the live database.</p>
+      <form method="post" action="{% url 'reports:generate' %}">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="aggregate">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Report Format</label>
+          <select name="report_format" class="form-select">
+            <option value="pdf">PDF Executive Dossier (.pdf)</option>
+            <option value="xlsx">Excel Workbook with Summary Sheet (.xlsx)</option>
+            <option value="csv">CSV Data Export (.csv)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-tv-primary w-100">Generate &amp; Download Aggregate Report</button>
+      </form>
+    </div>
+
+    <div class="tv-panel-beige p-4">
+      <h2 class="h4 mb-3">Generate Single-Swatch Report</h2>
+      <form method="post" action="{% url 'reports:generate' %}">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="single">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Classification Record</label>
+          <select name="classification_id" class="form-select" required>
+            {% for c in classifications %}
+              <option value="{{ c.pk }}">{{ c.fabric_image.original_filename }} — {{ c.predicted_label|title }} ({{ c.confidence_percent|floatformat:1 }}%)</option>
+            {% empty %}
+              <option value="">No records available</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Format</label>
+          <select name="report_format" class="form-select">
+            <option value="pdf">PDF with Uploaded Image &amp; Texture Notes (.pdf)</option>
+            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="csv">CSV (.csv)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-tv-terracotta w-100" {% if not classifications %}disabled{% endif %}>Generate Single Inspection Report</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="tv-panel p-4">
+      <h2 class="h4 mb-3">Generated Report Archive</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-texvision mb-0">
+          <thead><tr><th>Title</th><th>Type</th><th>Format</th><th>Records</th><th>Date</th><th class="text-end">Download</th></tr></thead>
+          <tbody>
+            {% for rep in generated_reports %}
+              <tr>
+                <td class="fw-semibold">{{ rep.title|truncatechars:36 }}</td>
+                <td class="small">{{ rep.get_report_type_display }}</td>
+                <td class="font-mono">{{ rep.report_format|upper }}</td>
+                <td class="font-mono">{{ rep.record_count }}</td>
+                <td class="small text-muted">{{ rep.created_at|date:"Y-m-d H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'reports:download' rep.pk %}" class="btn btn-sm btn-tv-outline">Download</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center py-4 text-muted">No reports generated yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
