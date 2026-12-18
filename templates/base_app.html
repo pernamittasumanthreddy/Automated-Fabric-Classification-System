@@ -1,0 +1,227 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TexVision Studio{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/texvision.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="tv-shell">
+    <!-- 10-Item Numbered Architectural Sidebar -->
+    <aside id="tvSidebar" class="tv-sidebar">
+      <div class="tv-sidebar-brand">
+        <a href="{% url 'core:landing' %}" class="text-decoration-none text-white d-flex align-items-center gap-2">
+          <span class="px-2 py-1 font-mono" style="background:var(--tv-forest);border-radius:2px;font-size:0.78rem;">TV</span>
+          <span class="tv-brand-text">
+            <span class="font-editorial fs-4 fw-bold d-block lh-1">TexVision</span>
+            <span class="font-mono text-secondary" style="font-size:0.65rem;">TEXTILE INTELLIGENCE</span>
+          </span>
+        </a>
+        <button id="tvSidebarToggle" class="btn btn-sm text-secondary d-none d-lg-inline-flex p-1" title="Collapse navigation" aria-label="Collapse navigation">
+          <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
+      </div>
+
+      <ul class="tv-nav-list">
+        <li>
+          <a href="{% url 'dashboard:overview' %}" class="tv-nav-link {% if nav_section == 'overview' %}active{% endif %}">
+            <span class="tv-nav-num">01</span>
+            <i class="bi bi-grid-1x2"></i>
+            <span class="tv-nav-label">Overview</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'classification:classify' %}" class="tv-nav-link {% if nav_section == 'classify' %}active{% endif %}">
+            <span class="tv-nav-num">02</span>
+            <i class="bi bi-camera"></i>
+            <span class="tv-nav-label">Classify Fabric</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'texture_analysis:lab' %}" class="tv-nav-link {% if nav_section == 'texture' %}active{% endif %}">
+            <span class="tv-nav-num">03</span>
+            <i class="bi bi-grid-3x3"></i>
+            <span class="tv-nav-label">Texture Laboratory</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'comparison:compare' %}" class="tv-nav-link {% if nav_section == 'compare' %}active{% endif %}">
+            <span class="tv-nav-num">04</span>
+            <i class="bi bi-columns-gap"></i>
+            <span class="tv-nav-label">Fabric Comparison</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'fabric_library:list' %}" class="tv-nav-link {% if nav_section == 'library' %}active{% endif %}">
+            <span class="tv-nav-num">05</span>
+            <i class="bi bi-book"></i>
+            <span class="tv-nav-label">Fabric Library</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'classification:history' %}" class="tv-nav-link {% if nav_section == 'history' %}active{% endif %}">
+            <span class="tv-nav-num">06</span>
+            <i class="bi bi-clock-history"></i>
+            <span class="tv-nav-label">Classification History</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'model_management:performance' %}" class="tv-nav-link {% if nav_section == 'models' %}active{% endif %}">
+            <span class="tv-nav-num">07</span>
+            <i class="bi bi-cpu"></i>
+            <span class="tv-nav-label">Model Performance</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'reports:hub' %}" class="tv-nav-link {% if nav_section == 'reports' %}active{% endif %}">
+            <span class="tv-nav-num">08</span>
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span class="tv-nav-label">Reports</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'accounts:profile' %}" class="tv-nav-link {% if nav_section == 'profile' %}active{% endif %}">
+            <span class="tv-nav-num">09</span>
+            <i class="bi bi-person-badge"></i>
+            <span class="tv-nav-label">Profile</span>
+          </a>
+        </li>
+        <li>
+          {% if user_is_admin %}
+            <a href="{% url 'administration:panel' %}" class="tv-nav-link {% if nav_section == 'administration' %}active{% endif %}">
+              <span class="tv-nav-num">10</span>
+              <i class="bi bi-sliders"></i>
+              <span class="tv-nav-label">Administration</span>
+            </a>
+          {% else %}
+            <a href="{% url 'datasets:list' %}" class="tv-nav-link {% if nav_section == 'administration' %}active{% endif %}">
+              <span class="tv-nav-num">10</span>
+              <i class="bi bi-database"></i>
+              <span class="tv-nav-label">Datasets</span>
+            </a>
+          {% endif %}
+        </li>
+      </ul>
+
+      <div class="p-3 border-top border-secondary border-opacity-25 tv-sidebar-footer-text">
+        {% if active_model %}
+          <div class="font-mono text-secondary" style="font-size:0.68rem;">ACTIVE CNN MODEL</div>
+          <div class="small text-white text-truncate">{{ active_model.version_tag }}</div>
+          <div class="font-mono text-success-emphasis mt-1" style="font-size:0.7rem;color:#93c5ae !important;">
+            {{ supported_fabric_count }} classes active
+          </div>
+        {% else %}
+          <div class="font-mono text-warning" style="font-size:0.72rem;">No Active Model</div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="tv-main">
+      <header class="tv-topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button id="tvMobileSidebarToggle" class="btn btn-sm btn-tv-outline d-lg-none" aria-label="Open menu">
+            <i class="bi bi-list"></i>
+          </button>
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+              <li class="breadcrumb-item"><a href="{% url 'dashboard:overview' %}" class="text-decoration-none text-muted">TexVision</a></li>
+              {% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Workspace</li>{% endblock %}
+            </ol>
+          </nav>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <!-- Global quick search (searches history) -->
+          <form action="{% url 'classification:history' %}" method="get" class="d-none d-md-flex input-group input-group-sm" style="width:230px;">
+            <input type="text" name="q" class="form-control" placeholder="Search filename or fabric..." aria-label="Search classifications">
+            <button class="btn btn-outline-secondary" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+          </form>
+
+          <!-- Notifications Dropdown -->
+          <div class="dropdown">
+            <button class="btn btn-sm btn-light border position-relative" data-bs-toggle="dropdown" aria-label="Recent notifications">
+              <i class="bi bi-bell"></i>
+              {% if recent_notifications %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background:var(--tv-terracotta);font-size:0.6rem;">
+                  {{ recent_notifications|length }}
+                </span>
+              {% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2" style="width:310px;">
+              <div class="font-mono small text-muted px-2 pb-1 border-bottom">RECENT ACTIVITY</div>
+              {% for act in recent_notifications %}
+                <div class="px-2 py-2 border-bottom small">
+                  <div class="fw-semibold">{{ act.action|title }}</div>
+                  <div class="text-muted text-truncate">{{ act.description }}</div>
+                  <div class="font-mono text-secondary" style="font-size:0.68rem;">{{ act.created_at|timesince }} ago</div>
+                </div>
+              {% empty %}
+                <div class="px-2 py-3 text-muted small">No recent activity logged.</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- User Menu -->
+          <div class="dropdown">
+            <button class="btn btn-sm btn-light border d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+              <i class="bi bi-person-circle"></i>
+              <span class="d-none d-sm-inline">{{ user.username }}</span>
+              <span class="badge bg-dark-subtle text-dark font-mono" style="font-size:0.65rem;">{{ user.profile.role|upper }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Profile & Settings</a></li>
+              {% if user_is_admin %}
+                <li><a class="dropdown-item" href="{% url 'datasets:list' %}"><i class="bi bi-database me-2"></i>Datasets</a></li>
+                <li><a class="dropdown-item" href="{% url 'administration:panel' %}"><i class="bi bi-sliders me-2"></i>Administration</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main class="tv-content">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-1 mb-3" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Processing Overlay -->
+  <div id="tvLoadingOverlay" class="tv-loading-overlay">
+    <div class="tv-panel p-4 text-center" style="max-width:360px;">
+      <div class="spinner-border mb-3" style="color:var(--tv-forest);" role="status"></div>
+      <div class="font-editorial fs-4">Analyzing Textile Swatch</div>
+      <p class="small text-muted mb-0">Running image preprocessing, GLCM/LBP inspection, and CNN inference...</p>
+    </div>
+  </div>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+  <script src="{% static 'vendor/gsap/gsap.min.js' %}"></script>
+  <script src="{% static 'vendor/gsap/ScrollTrigger.min.js' %}"></script>
+  <script src="{% static 'js/texvision.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
