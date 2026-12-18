@@ -1,0 +1,158 @@
+{% extends "base_app.html" %}
+
+{% block title %}10. Administration — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">10. Administration</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">10 / Platform Governance</div>
+    <h1 class="display-6 mb-0">TexVision Administration Console</h1>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'datasets:list' %}" class="btn btn-tv-outline btn-sm">Datasets</a>
+    <a href="{% url 'model_management:performance' %}" class="btn btn-tv-primary btn-sm">Models &amp; Training</a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- User Management -->
+  <div class="col-lg-7">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">User &amp; Role Management</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-texvision mb-0">
+          <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td class="fw-semibold">{{ u.username }}</td>
+                <td class="small">{{ u.email }}</td>
+                <td><span class="font-mono badge bg-light text-dark border">{{ u.profile.role|upper }}</span></td>
+                <td>{% if u.is_active %}<span class="badge-tv-supported">ACTIVE</span>{% else %}<span class="badge-tv-pending">SUSPENDED</span>{% endif %}</td>
+                <td class="text-end text-nowrap">
+                  {% if u.pk != request.user.pk %}
+                    <form method="post" action="{% url 'administration:user_action' u.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="toggle_role">
+                      <button type="submit" class="btn btn-sm btn-tv-outline">Switch Role</button>
+                    </form>
+                    <form method="post" action="{% url 'administration:user_action' u.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="toggle_active">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{% if u.is_active %}Suspend{% else %}Activate{% endif %}</button>
+                    </form>
+                  {% else %}
+                    <span class="small text-muted">Current Session</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Manage Fabric Category (Protected against invalidating model mappings) -->
+  <div class="col-lg-5">
+    <div class="tv-panel-beige p-4 h-100">
+      <h2 class="h4 mb-2">Add Fabric Category</h2>
+      <p class="small text-secondary mb-3">
+        Categories are protected against silent renames when any trained model references their class mapping.
+      </p>
+      <form method="post" action="{% url 'administration:save_category' %}">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Category Name</label>
+          <input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. Cashmere">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Weave Type</label>
+            <input type="text" name="weave_type" class="form-control form-control-sm" placeholder="Twill / Knit">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Fiber Origin</label>
+            <input type="text" name="fiber_origin" class="form-control form-control-sm" placeholder="Natural Protein">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Description</label>
+          <textarea name="description" rows="2" class="form-control form-control-sm" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-tv-primary btn-sm w-100">Save Catalog Category</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Categories & Recent Classifications -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Catalog Categories &amp; Model Support</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-texvision mb-0">
+          <thead><tr><th>Name</th><th>Slug</th><th>Model Status</th></tr></thead>
+          <tbody>
+            {% for cat in categories %}
+              <tr>
+                <td class="fw-semibold">{{ cat.name }}</td>
+                <td class="font-mono small">{{ cat.slug }}</td>
+                <td>{% if cat.is_supported_by_model %}<span class="badge-tv-supported">ACTIVE</span>{% else %}<span class="badge-tv-pending">CATALOG ONLY</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="tv-panel p-4 h-100">
+      <h2 class="h4 mb-3">Recent Platform Uploads &amp; Predictions</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-texvision mb-0">
+          <thead><tr><th>User</th><th>File</th><th>Prediction</th><th>Conf</th></tr></thead>
+          <tbody>
+            {% for r in recent_classifications %}
+              <tr>
+                <td class="small">{{ r.user.username }}</td>
+                <td class="small"><a href="{% url 'classification:detail' r.pk %}" class="text-dark">{{ r.fabric_image.original_filename|truncatechars:22 }}</a></td>
+                <td><span class="badge-tv-supported">{{ r.predicted_label|title }}</span></td>
+                <td class="font-mono small">{{ r.confidence_percent|floatformat:1 }}%</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center py-3 text-muted">No classifications yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Application Activity Logs -->
+<div class="tv-panel p-4">
+  <h2 class="h4 mb-3">Application Activity &amp; Audit Logs</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-texvision mb-0">
+      <thead><tr><th>Timestamp (UTC)</th><th>Category</th><th>Action</th><th>User</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="font-mono small text-muted">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            <td><span class="font-mono badge bg-light text-dark border">{{ log.category|upper }}</span></td>
+            <td class="font-mono small">{{ log.action }}</td>
+            <td class="small">{{ log.user.username|default:"system" }}</td>
+            <td class="small">{{ log.description }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center py-3 text-muted">No logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
