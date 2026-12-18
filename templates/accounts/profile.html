@@ -1,0 +1,128 @@
+{% extends "base_app.html" %}
+
+{% block title %}09. Profile — TexVision{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">09. Profile</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+  <div>
+    <div class="tv-kicker">09 / Account Settings</div>
+    <h1 class="display-6 mb-0">Profile &amp; Inspection Activity</h1>
+  </div>
+  <span class="badge-tv-supported">{{ user.profile.get_role_display }}</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="tv-panel p-4 mb-4">
+      <h2 class="h4 mb-3">Identity &amp; Organization</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_profile">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">First Name</label>
+            {{ user_form.first_name }}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Last Name</label>
+            {{ user_form.last_name }}
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Email</label>
+            {{ user_form.email }}
+            {% if user_form.email.errors %}<div class="text-danger small">{{ user_form.email.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Organization</label>
+            {{ profile_form.organization }}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Job Title</label>
+            {{ profile_form.job_title }}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Phone</label>
+            {{ profile_form.phone }}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Profile Photo</label>
+            {{ profile_form.avatar }}
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Bio / Lab Focus</label>
+            {{ profile_form.bio }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-tv-primary mt-3">Save Profile Changes</button>
+      </form>
+    </div>
+
+    <div class="tv-panel p-4">
+      <h2 class="h4 mb-3">Change Password</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change_password">
+        {% for field in password_form %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-tv-outline">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="tv-panel-beige p-4 mb-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        {% if user.profile.avatar %}
+          <img src="{% url 'protected_media' user.profile.avatar.name %}" alt="Avatar" style="width:64px;height:64px;object-fit:cover;border-radius:2px;border:1px solid var(--tv-border);">
+        {% else %}
+          <div class="d-flex align-items-center justify-content-center bg-dark text-white font-editorial fs-3" style="width:64px;height:64px;border-radius:2px;">
+            {{ user.username|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <div>
+          <div class="font-editorial fs-4 fw-bold">{{ user.get_full_name|default:user.username }}</div>
+          <div class="small text-secondary">{{ user.profile.job_title|default:"Textile Analyst" }} &middot; {{ user.profile.organization|default:"TexVision" }}</div>
+        </div>
+      </div>
+      <div class="row g-2 text-center">
+        <div class="col-6">
+          <div class="tv-panel p-2">
+            <div class="font-editorial fs-3 fw-bold">{{ total_user_classifications }}</div>
+            <div class="font-mono text-muted" style="font-size:0.68rem;">MY INSPECTIONS</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="tv-panel p-2">
+            <div class="font-editorial fs-3 fw-bold">{{ user.profile.role|upper }}</div>
+            <div class="font-mono text-muted" style="font-size:0.68rem;">ACCESS ROLE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tv-panel p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Recent Classifications</h2>
+        <a href="{% url 'classification:history' %}" class="small text-decoration-none">View all</a>
+      </div>
+      {% for item in recent_classifications %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div class="text-truncate pe-2">
+            <a href="{% url 'classification:detail' item.pk %}" class="fw-semibold text-decoration-none text-dark">{{ item.fabric_image.original_filename }}</a>
+            <div class="text-muted">{{ item.predicted_label }} &middot; {{ item.created_at|date:"M d, H:i" }}</div>
+          </div>
+          <span class="font-mono fw-semibold">{{ item.confidence_percent|floatformat:1 }}%</span>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No fabric classifications recorded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
