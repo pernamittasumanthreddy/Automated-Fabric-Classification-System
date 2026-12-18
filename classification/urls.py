@@ -9,4 +9,5 @@ urlpatterns = [
     path("history/", views.history_list_view, name="history"),
     path("result/<int:pk>/delete/", views.delete_classification_view, name="delete"),
     path("api/predict/", views.PredictFabricAPIView.as_view(), name="api_predict"),
+    path("api/history/", views.ClassificationHistoryAPIView.as_view(), name="api_history"),
 ]

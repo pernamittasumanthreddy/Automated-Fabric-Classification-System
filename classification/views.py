@@ -217,3 +217,38 @@ class PredictFabricAPIView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class ClassificationHistoryAPIView(APIView):
+    """REST endpoint returning authenticated user's classification history (or all for admins)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        qs = ClassificationResult.objects.select_related(
+            "fabric_image", "model_version"
+        ).prefetch_related("top_predictions")
+        if not is_admin_user(request.user):
+            qs = qs.filter(user=request.user)
+
+        q = request.GET.get("q", "").strip()
+        category = request.GET.get("category", "").strip()
+        if q:
+            qs = qs.filter(Q(fabric_image__original_filename__icontains=q) | Q(predicted_label__icontains=q))
+        if category:
+            qs = qs.filter(predicted_label__iexact=category)
+
+        results = [
+            {
+                "id": item.pk,
+                "filename": item.fabric_image.original_filename,
+                "predicted_label": item.predicted_label,
+                "confidence_score": item.confidence_score,
+                "confidence_percent": item.confidence_percent,
+                "is_uncertain_or_invalid": item.is_uncertain_or_invalid,
+                "model_version": item.model_version.version_tag,
+                "created_at": item.created_at.isoformat(),
+            }
+            for item in qs[:50]
+        ]
+        return Response({"count": len(results), "results": results})
