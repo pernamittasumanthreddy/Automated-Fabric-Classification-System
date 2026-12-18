@@ -1,0 +1,129 @@
+{% extends "base_app.html" %}
+
+{% block title %}Classification Result — {{ fabric_image.original_filename }}{% endblock %}
+{% block breadcrumb %}
+  <li class="breadcrumb-item"><a href="{% url 'classification:classify' %}" class="text-decoration-none text-muted">02. Classify</a></li>
+  <li class="breadcrumb-item active">{{ fabric_image.original_filename|truncatechars:26 }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <div class="tv-kicker">CNN Classification Dossier</div>
+    <h1 class="display-6 mb-0">{{ fabric_image.original_filename }}</h1>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'classification:classify' %}" class="btn btn-tv-primary btn-sm">
+      <i class="bi bi-upload me-1"></i> Upload Another Image
+    </a>
+    <form method="post" action="{% url 'texture_analysis:lab' %}" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="fabric_image_id" value="{{ fabric_image.pk }}">
+      <button type="submit" class="btn btn-tv-outline btn-sm"><i class="bi bi-grid-3x3 me-1"></i> Texture Lab</button>
+    </form>
+    <form method="post" action="{% url 'reports:generate' %}" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="report_type" value="single">
+      <input type="hidden" name="report_format" value="pdf">
+      <input type="hidden" name="classification_id" value="{{ result.pk }}">
+      <button type="submit" class="btn btn-tv-terracotta btn-sm"><i class="bi bi-file-pdf me-1"></i> PDF Report</button>
+    </form>
+  </div>
+</div>
+
+{% if result.is_uncertain_or_invalid %}
+  <div class="alert alert-warning border-warning rounded-1 mb-4 tv-result-animate">
+    <div class="fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Unsupported or Low-Confidence Sample Warning</div>
+    <div class="small mt-1">{{ result.warning_message }}</div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Original vs Preprocessed Comparison -->
+  <div class="col-lg-6 tv-result-animate">
+    <div class="tv-panel p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Image Preprocessing Comparison</h2>
+        <span class="font-mono small text-muted">{{ fabric_image.width }}&times;{{ fabric_image.height }} {{ fabric_image.image_format }}</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="font-mono small text-muted mb-1">ORIGINAL UPLOAD</div>
+          <img src="{% url 'protected_media' fabric_image.image.name %}" alt="Original upload" class="img-fluid border w-100" style="max-height:260px;object-fit:cover;border-radius:2px;">
+        </div>
+        <div class="col-sm-6">
+          <div class="font-mono small text-muted mb-1">DENOISED + CLAHE ({{ result.model_version.input_size }}px)</div>
+          {% if fabric_image.preprocessed_image %}
+            <img src="{% url 'protected_media' fabric_image.preprocessed_image.name %}" alt="Preprocessed view" class="img-fluid border w-100" style="max-height:260px;object-fit:cover;border-radius:2px;">
+          {% else %}
+            <div class="p-4 text-center text-muted border small">Preview unavailable</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tv-panel-beige p-3 mt-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="font-mono small text-muted">CAPTURE QUALITY SCORE</span>
+          <span class="font-mono fw-bold">{{ fabric_image.quality_score|floatformat:1 }} / 100</span>
+        </div>
+        <ul class="small text-secondary mb-0 ps-3">
+          {% for note in fabric_image.quality_notes %}
+            <li>{{ note }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prediction Output & Top-3 -->
+  <div class="col-lg-6 tv-result-animate">
+    <div class="tv-panel p-4 mb-4">
+      <div class="tv-kicker mb-1">Primary CNN Prediction</div>
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+        <h2 class="display-5 mb-0">{{ result.predicted_label|title }}</h2>
+        <div class="font-editorial fs-2 fw-bold" style="color:var(--tv-forest);">{{ result.confidence_percent|floatformat:2 }}%</div>
+      </div>
+
+      <div class="tv-confidence-bar mb-4">
+        <div class="tv-confidence-fill" style="width: {{ result.confidence_percent|floatformat:0 }}%;"></div>
+      </div>
+
+      <h3 class="h5 mb-3">Top-Three Predicted Categories</h3>
+      {% for pred in top_predictions %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-semibold">#{{ pred.rank }} &middot; {{ pred.label|title }}</span>
+            <span class="font-mono">{{ pred.confidence_percent|floatformat:2 }}%</span>
+          </div>
+          <div class="tv-confidence-bar">
+            <div class="tv-confidence-fill" style="width: {{ pred.confidence_percent|floatformat:0 }}%; {% if pred.rank > 1 %}background-color:var(--tv-terracotta);opacity:0.78;{% endif %}"></div>
+          </div>
+        </div>
+      {% endfor %}
+
+      <div class="row g-2 pt-3 border-top small">
+        <div class="col-6">
+          <div class="font-mono text-muted" style="font-size:0.7rem;">MODEL VERSION</div>
+          <div class="fw-semibold">{{ result.model_version.version_tag }}</div>
+        </div>
+        <div class="col-6">
+          <div class="font-mono text-muted" style="font-size:0.7rem;">PROCESSING TIME</div>
+          <div class="font-mono fw-semibold">{{ result.processing_time_ms|floatformat:2 }} ms</div>
+        </div>
+        <div class="col-6">
+          <div class="font-mono text-muted" style="font-size:0.7rem;">TIMESTAMP (UTC)</div>
+          <div>{{ result.created_at|date:"Y-m-d H:i:s" }}</div>
+        </div>
+        <div class="col-6">
+          <div class="font-mono text-muted" style="font-size:0.7rem;">REFERENCE GUIDE</div>
+          {% if result.predicted_category %}
+            <a href="{% url 'fabric_library:detail' result.predicted_category.slug %}" style="color:var(--tv-forest);">View {{ result.predicted_category.name }} Monograph</a>
+          {% else %}
+            <span class="text-muted">Not cataloged</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
