@@ -1,0 +1,130 @@
+{
+  "version_tag": "v2.0-mobilenetv2",
+  "architecture": "mobilenetv2",
+  "test_accuracy": 0.6,
+  "test_precision": 0.55,
+  "test_recall": 0.6,
+  "test_f1": 0.5566,
+  "confusion_matrix": [
+    [
+      3,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      1,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      4
+    ]
+  ],
+  "per_class_metrics": {
+    "cotton": {
+      "precision": 0.3333,
+      "recall": 0.75,
+      "f1_score": 0.4615,
+      "support": 4
+    },
+    "denim": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1_score": 0.75,
+      "support": 4
+    },
+    "linen": {
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1_score": 0.5714,
+      "support": 4
+    },
+    "silk": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 4
+    },
+    "wool": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4
+    }
+  },
+  "training_history": {
+    "accuracy": [
+      0.51613,
+      0.79032,
+      0.8871,
+      0.95161,
+      0.90323,
+      0.93548,
+      0.96774
+    ],
+    "loss": [
+      1.40067,
+      0.69879,
+      0.46653,
+      0.25862,
+      0.24383,
+      0.21974,
+      0.1906
+    ],
+    "val_accuracy": [
+      0.55,
+      0.5,
+      0.35,
+      0.35,
+      0.35,
+      0.4,
+      0.4
+    ],
+    "val_loss": [
+      1.37885,
+      1.29028,
+      1.42633,
+      1.43945,
+      1.48943,
+      1.56335,
+      1.62831
+    ],
+    "learning_rate": [
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.0005,
+      0.0005,
+      0.00025
+    ]
+  },
+  "epochs_completed": 7,
+  "dataset_splits": {
+    "train": 62,
+    "validation": 20,
+    "test": 20
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version_tag": "v2.0-mobilenetv2",
+  "architecture": "mobilenetv2",
+  "input_size": 224,
+  "class_names": [
+    "cotton",
+    "denim",
+    "linen",
+    "silk",
+    "wool"
+  ]
+}
