@@ -1,0 +1,12 @@
+{
+  "version_tag": "v2.0-custom-cnn",
+  "architecture": "custom_cnn",
+  "input_size": 224,
+  "class_names": [
+    "cotton",
+    "denim",
+    "linen",
+    "silk",
+    "wool"
+  ]
+}
