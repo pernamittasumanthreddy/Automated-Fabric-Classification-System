@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.base import ContentFile
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from classification.models import FabricImage
@@ -113,4 +113,37 @@ def texture_lab_view(request):
             "user_images": user_images,
             "nav_section": "texture",
         },
+    )
+
+
+@login_required
+def texture_detail_api(request, pk: int):
+    """JSON endpoint returning GLCM, LBP, edge, FFT, and color metrics for a TextureAnalysis record."""
+    analysis = get_object_or_404(TextureAnalysis, pk=pk)
+    if analysis.user_id != request.user.id and not is_admin_user(request.user):
+        return HttpResponseForbidden("You do not have permission to access this texture record.")
+
+    return JsonResponse(
+        {
+            "id": analysis.pk,
+            "source_filename": analysis.source_filename,
+            "appearance_hint": analysis.appearance_hint,
+            "glcm": {
+                "contrast": analysis.glcm_contrast,
+                "dissimilarity": analysis.glcm_dissimilarity,
+                "homogeneity": analysis.glcm_homogeneity,
+                "energy": analysis.glcm_energy,
+                "correlation": analysis.glcm_correlation,
+            },
+            "lbp": {
+                "uniformity": analysis.lbp_uniformity,
+                "entropy": analysis.lbp_entropy,
+            },
+            "edge_density": analysis.edge_density,
+            "dominant_orientation_deg": analysis.dominant_orientation_deg,
+            "surface_regularity_score": analysis.surface_regularity_score,
+            "color_distribution": analysis.color_distribution,
+            "observations": analysis.observations,
+            "created_at": analysis.created_at.isoformat(),
+        }
     )
