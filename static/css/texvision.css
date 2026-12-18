@@ -1,0 +1,490 @@
+/* ==========================================================================
+   TEXVISION – Editorial Textile Intelligence Design System
+   Palette: Warm Ivory (#F7F3EB), Deep Charcoal (#1C1F1D), Forest Green (#1F4E3D),
+   Muted Terracotta (#B45C3E), Neutral Linen Beige (#EFE9DD)
+   ========================================================================== */
+
+:root {
+  --tv-ivory: #f7f3eb;
+  --tv-ivory-light: #fcfaf5;
+  --tv-beige: #efe9dd;
+  --tv-beige-deep: #e4dccb;
+  --tv-charcoal: #1c1f1d;
+  --tv-charcoal-soft: #434945;
+  --tv-muted: #6c726d;
+  --tv-forest: #1f4e3d;
+  --tv-forest-dark: #14362a;
+  --tv-forest-tint: #e4ede8;
+  --tv-terracotta: #b45c3e;
+  --tv-terracotta-tint: #f6e7e1;
+  --tv-border: #d8cfc0;
+  --tv-border-strong: #bfb4a0;
+
+  --tv-font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --tv-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --tv-font-mono: "JetBrains Mono", Consolas, monospace;
+
+  --tv-radius: 3px;
+  --tv-sidebar-width: 268px;
+  --tv-sidebar-collapsed: 74px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background-color: var(--tv-ivory);
+  color: var(--tv-charcoal);
+  font-family: var(--tv-font-sans);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-editorial {
+  font-family: var(--tv-font-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--tv-charcoal);
+}
+
+.font-mono {
+  font-family: var(--tv-font-mono) !important;
+}
+
+/* Subtle architectural textile weave surface pattern */
+.bg-weave-pattern {
+  background-color: var(--tv-beige);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(28, 31, 29, 0.025) 0, rgba(28, 31, 29, 0.025) 1px, transparent 1px, transparent 8px),
+    repeating-linear-gradient(-45deg, rgba(31, 78, 61, 0.025) 0, rgba(31, 78, 61, 0.025) 1px, transparent 1px, transparent 8px);
+}
+
+/* Architectural flat surfaces & buttons (avoid rounded bubble UI) */
+.tv-panel {
+  background-color: var(--tv-ivory-light);
+  border: 1px solid var(--tv-border);
+  border-radius: var(--tv-radius);
+}
+
+.tv-panel-beige {
+  background-color: var(--tv-beige);
+  border: 1px solid var(--tv-border);
+  border-radius: var(--tv-radius);
+}
+
+.tv-kicker {
+  font-family: var(--tv-font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--tv-terracotta);
+  font-weight: 500;
+}
+
+.tv-divider {
+  border-top: 1px solid var(--tv-border);
+  margin: 2rem 0;
+}
+
+.btn-tv-primary {
+  background-color: var(--tv-forest);
+  border: 1px solid var(--tv-forest);
+  color: #fff;
+  border-radius: var(--tv-radius);
+  font-weight: 600;
+  padding: 0.62rem 1.35rem;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-tv-primary:hover, .btn-tv-primary:focus {
+  background-color: var(--tv-forest-dark);
+  border-color: var(--tv-forest-dark);
+  color: #fff;
+}
+
+.btn-tv-terracotta {
+  background-color: var(--tv-terracotta);
+  border: 1px solid var(--tv-terracotta);
+  color: #fff;
+  border-radius: var(--tv-radius);
+  font-weight: 600;
+  padding: 0.62rem 1.35rem;
+  transition: opacity 0.2s ease;
+}
+
+.btn-tv-terracotta:hover {
+  background-color: #9a492e;
+  border-color: #9a492e;
+  color: #fff;
+}
+
+.btn-tv-outline {
+  background-color: transparent;
+  border: 1px solid var(--tv-charcoal);
+  color: var(--tv-charcoal);
+  border-radius: var(--tv-radius);
+  font-weight: 600;
+  padding: 0.62rem 1.35rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-tv-outline:hover {
+  background-color: var(--tv-charcoal);
+  color: var(--tv-ivory);
+}
+
+.btn-tv-outline-light {
+  background-color: rgba(252, 250, 245, 0.08);
+  border: 1px solid rgba(252, 250, 245, 0.72);
+  color: #fcfaf5;
+  border-radius: var(--tv-radius);
+  font-weight: 600;
+  padding: 0.65rem 1.45rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-tv-outline-light:hover {
+  background-color: #fcfaf5;
+  color: var(--tv-charcoal);
+}
+
+.form-control, .form-select {
+  background-color: var(--tv-ivory-light);
+  border: 1px solid var(--tv-border-strong);
+  border-radius: var(--tv-radius);
+  color: var(--tv-charcoal);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--tv-forest);
+  box-shadow: 0 0 0 0.18rem rgba(31, 78, 61, 0.16);
+  background-color: #fff;
+}
+
+.badge-tv-supported {
+  background-color: var(--tv-forest-tint);
+  color: var(--tv-forest-dark);
+  border: 1px solid rgba(31, 78, 61, 0.28);
+  border-radius: 2px;
+  font-family: var(--tv-font-mono);
+  font-size: 0.7rem;
+  padding: 0.26rem 0.55rem;
+}
+
+.badge-tv-pending {
+  background-color: var(--tv-terracotta-tint);
+  color: #823920;
+  border: 1px solid rgba(180, 92, 62, 0.28);
+  border-radius: 2px;
+  font-family: var(--tv-font-mono);
+  font-size: 0.7rem;
+  padding: 0.26rem 0.55rem;
+}
+
+/* ==========================================================================
+   LANDING PAGE
+   ========================================================================== */
+.tv-public-nav {
+  background-color: rgba(247, 243, 235, 0.94);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--tv-border);
+}
+
+.tv-hero {
+  position: relative;
+  min-height: 86vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background-color: #161817;
+  color: #fcfaf5;
+}
+
+.tv-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.04);
+  will-change: transform;
+}
+
+.tv-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(19, 22, 20, 0.88) 0%,
+    rgba(19, 22, 20, 0.68) 52%,
+    rgba(19, 22, 20, 0.34) 100%
+  );
+}
+
+.tv-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+}
+
+.tv-hero-title {
+  font-family: var(--tv-font-serif);
+  font-size: clamp(2.85rem, 5.4vw, 4.6rem);
+  line-height: 1.04;
+  color: #fcfaf5;
+  font-weight: 600;
+}
+
+.tv-fabric-card {
+  background: var(--tv-ivory-light);
+  border: 1px solid var(--tv-border);
+  border-radius: var(--tv-radius);
+  overflow: hidden;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.tv-fabric-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--tv-forest);
+}
+
+.tv-fabric-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.tv-fabric-card:hover img {
+  transform: scale(1.04);
+}
+
+/* ==========================================================================
+   AUTHENTICATED WORKSPACE SHELL & 10-ITEM NUMBERED SIDEBAR
+   ========================================================================== */
+.tv-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.tv-sidebar {
+  width: var(--tv-sidebar-width);
+  background-color: var(--tv-charcoal);
+  color: #e6dfd2;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #2e3330;
+  transition: width 0.22s ease, transform 0.22s ease;
+  z-index: 1040;
+}
+
+.tv-sidebar.collapsed {
+  width: var(--tv-sidebar-collapsed);
+}
+
+.tv-sidebar.collapsed .tv-nav-label,
+.tv-sidebar.collapsed .tv-brand-text,
+.tv-sidebar.collapsed .tv-sidebar-footer-text {
+  display: none;
+}
+
+.tv-sidebar-brand {
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid #2f3532;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tv-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0.65rem;
+  flex-grow: 1;
+}
+
+.tv-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.58rem 0.8rem;
+  margin-bottom: 0.22rem;
+  color: #cbc4b6;
+  text-decoration: none;
+  border-radius: var(--tv-radius);
+  border-left: 2px solid transparent;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.tv-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #fcfaf5;
+}
+
+.tv-nav-link.active {
+  background-color: rgba(31, 78, 61, 0.42);
+  border-left-color: var(--tv-terracotta);
+  color: #fcfaf5;
+}
+
+.tv-nav-num {
+  font-family: var(--tv-font-mono);
+  font-size: 0.72rem;
+  color: var(--tv-terracotta);
+  min-width: 1.35rem;
+}
+
+.tv-main {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-topbar {
+  background-color: var(--tv-ivory-light);
+  border-bottom: 1px solid var(--tv-border);
+  padding: 0.72rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.tv-content {
+  padding: 1.65rem 1.75rem 2.5rem;
+  flex-grow: 1;
+}
+
+@media (max-width: 991.98px) {
+  .tv-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transform: translateX(-100%);
+  }
+  .tv-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .tv-content {
+    padding: 1.15rem 1rem 2rem;
+  }
+}
+
+/* Upload Dropzone & Swatch Previews */
+.tv-dropzone {
+  border: 1.5px dashed var(--tv-border-strong);
+  background-color: var(--tv-beige);
+  border-radius: var(--tv-radius);
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.tv-dropzone:hover, .tv-dropzone.dragover {
+  border-color: var(--tv-forest);
+  background-color: var(--tv-forest-tint);
+}
+
+.tv-metric-tile {
+  background-color: var(--tv-ivory-light);
+  border: 1px solid var(--tv-border);
+  border-top: 3px solid var(--tv-forest);
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--tv-radius);
+}
+
+.tv-metric-tile.accent-terracotta {
+  border-top-color: var(--tv-terracotta);
+}
+
+.tv-metric-value {
+  font-family: var(--tv-font-serif);
+  font-size: 2.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tv-charcoal);
+}
+
+.tv-confidence-bar {
+  height: 8px;
+  background-color: var(--tv-beige-deep);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.tv-confidence-fill {
+  height: 100%;
+  background-color: var(--tv-forest);
+  transition: width 0.65s ease;
+}
+
+.tv-swatch-chip {
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(28, 31, 29, 0.2);
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* Loading Skeleton & Inference Overlay */
+.tv-skeleton {
+  background: linear-gradient(90deg, var(--tv-beige) 25%, var(--tv-ivory-light) 50%, var(--tv-beige) 75%);
+  background-size: 200% 100%;
+  animation: tvShimmer 1.3s infinite;
+}
+
+@keyframes tvShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.tv-loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 31, 29, 0.56);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-loading-overlay.active {
+  display: flex;
+}
+
+/* Table styling */
+.table-texvision th {
+  font-family: var(--tv-font-mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tv-charcoal-soft);
+  background-color: var(--tv-beige);
+  border-bottom: 1px solid var(--tv-border-strong);
+}
+
+.table-texvision td {
+  vertical-align: middle;
+  border-color: var(--tv-border);
+}
